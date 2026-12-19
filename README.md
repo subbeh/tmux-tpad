@@ -13,6 +13,7 @@ A lightweight floating window manager for tmux that allows you to create customi
 - Support for custom key bindings and tmux prefix keys
 - Per-directory sessions or windows: create separate sessions (or windows) for each git repository
 - Eject a pane from the popup into the parent session, and reclaim it back
+- List, kill and rename popup sessions, and reopen recent ones
 
 ## Installation
 
@@ -36,6 +37,7 @@ TPad sessions are configured using tmux options in the format: `@tpad-<session_n
 | @tpad-debug | false | Enable debug logging to `~/.cache/tpad.log` |
 | @tpad-bind-fullscreen | C-f | Key to toggle fullscreen mode (prefix + key) |
 | @tpad-bind-eject | C-e | Key to eject a pane from the popup (prefix + key) |
+| @tpad-bind-sessions | | Key to list popup sessions (prefix + key); not bound by default |
 
 ### Required Options
 
@@ -147,6 +149,7 @@ set -g @tpad-quick-table        "root"
 tpad.tmux toggle <instance> [client]  # what the key binding runs
 tpad.tmux open <instance> [client]    # open it, or switch to it from another popup; never closes
 tpad.tmux close <instance> [client]   # close it if it's open; otherwise do nothing
+tpad.tmux sessions [client]           # list active and recent popup sessions
 ```
 
 `client` is the tmux client to act on (`#{client_name}`, e.g. `/dev/pts/0`); it defaults to the current one. Pass the terminal's client even while a popup is open on it. Run it through `tmux run-shell -b`: called directly from outside tmux, `display-popup` waits until the popup closes.
@@ -171,6 +174,32 @@ set -g @tpad-claude-bind         "C-c"
 set -g @tpad-claude-eject-split  "right"
 set -g @tpad-claude-eject-size   "40"
 ```
+
+### Session manager
+
+Set a key to list your popup sessions:
+
+```tmux
+set -g @tpad-bind-sessions "C-l"
+```
+
+<kbd>prefix</kbd>+<kbd>Ctrl</kbd>+<kbd>l</kbd> then opens a menu:
+
+- **Active sessions** (<kbd>a</kbd>) lists the open popup sessions in tmux's `choose-tree`. With nothing recent, the key opens this list directly.
+- Below it are up to 9 recent popups that are no longer running, one per instance and directory. Choose one to open it again in its directory.
+
+In the list of active sessions:
+
+| Key | Action |
+| --- | ------ |
+| <kbd>Enter</kbd> | Open the selected session or window in its popup |
+| <kbd>x</kbd> | Kill it |
+| <kbd>:</kbd> | Run a command on it: `rename-session <name>` renames it, and its key binding keeps working |
+| <kbd>q</kbd> | Close the list |
+
+After you kill the last popup session, tmux drops the filter and the list shows all your sessions: close it with <kbd>q</kbd>.
+
+Recent popups are stored in `~/.local/state/tpad/recent` (or under `$XDG_STATE_HOME`).
 
 ### Per-Directory Sessions
 
