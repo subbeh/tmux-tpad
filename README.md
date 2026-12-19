@@ -14,6 +14,7 @@ A lightweight floating window manager for tmux that allows you to create customi
 - Per-directory sessions or windows: create separate sessions (or windows) for each git repository
 - Eject a pane from the popup into the parent session, and reclaim it back
 - List, kill and rename popup sessions, and reopen recent ones
+- Open an instance in a floating pane instead of a popup, and keep working beside it (tmux 3.8)
 
 ## Installation
 
@@ -65,6 +66,7 @@ TPad sessions are configured using tmux options in the format: `@tpad-<session_n
 | cmd | | Command to execute when popup opens (runs with `exec` by default) |
 | dir | $HOME | Working directory for the session |
 | env | | Additional environment variables |
+| mode | popup | `popup`, or `pane` to open in a [floating pane](#floating-panes) (tmux 3.8 or later) |
 | opts | | Session-specific tmux options (semicolon-separated) |
 | per-dir | false | `true`: a session per git repository/directory; `window`: a window per git repository/directory in one session |
 | prefix | | Custom tmux prefix for the session |
@@ -174,6 +176,26 @@ set -g @tpad-claude-bind         "C-c"
 set -g @tpad-claude-eject-split  "right"
 set -g @tpad-claude-eject-size   "40"
 ```
+
+### Floating panes
+
+A popup blocks the panes under it. With `mode` set to `pane`, the instance opens in a tmux floating pane instead, so you can keep typing in the panes beside it:
+
+```tmux
+set -g @tpad-scratchpad-mode "pane"
+```
+
+It needs tmux 3.8 or later. Older versions show one warning and use a popup.
+
+The other options work as they do for a popup, except that floating panes have no `rounded` or `padded` borders: they use `single` and `spaces`.
+
+- **Hide and show:** the key binding hides the pane and shows it again where you left it, with its size and scrollback. From another window, it moves the pane there.
+- **Close:** `tpad.tmux close` also closes the pane and keeps the session, but the next open uses the configured place.
+- **Switching:** floating panes don't close each other, and opening a popup leaves them open.
+- **Full-screen:** the key zooms the floating pane with tmux's own zoom.
+- **Eject:** the pane moves into the window that holds the floating pane. Toggle the instance to reclaim it.
+- **Prefix:** your own tmux gets the prefix first. Press it twice to send it to the session inside, or give the instance a different `prefix`.
+- **`per-dir` set to `window`:** from a pane in another directory, the key switches the floating pane to that directory's window instead of hiding it.
 
 ### Session manager
 

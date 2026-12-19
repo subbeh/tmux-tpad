@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Session manager check, on tmux servers of its own: tests/sessions.sh
+# Session manager and floating pane check, on tmux servers of its own; needs tmux 3.8
 set -euo pipefail
 unset TMUX TMUX_PANE
 
@@ -117,5 +117,93 @@ wait_for 'shown "win: $TMP/it'"'"'s #1 \$x"'
 keys 1
 wait_for '[[ "$(inner display-message -p -t =tpad_win: "#{@tpad-dir}")" == "$TMP/it'"'"'s #1 \$x" ]]'
 attached tpad_win
+keys C-w
+wait_for no_popup
+
+# Floating panes
+floats() { inner list-panes -t main: -f '#{@tpad-float}' -F '#{pane_left},#{pane_top} #{pane_width}x#{pane_height}'; }
+active() { inner display-message -p -t main: '#{pane_id}'; }
+tile="$(active)"
+inner set -g @tpad-pad-bind C-p
+inner set -g @tpad-pad-mode pane
+inner set -g @tpad-pad-border_lines rounded
+inner set -g @tpad-pad-width 50%
+inner set -g @tpad-pad-height 10
+inner set -g @tpad-pad-pos_x 350%
+inner set -g @tpad-pad-pos_y 15
+inner run-shell "$TPAD"
+
+# Opens where a popup would, and the pane beside it takes keys
+keys C-b C-p
+wait_for 'attached tpad_pad'
+wait_for 'shown "TPad: Pad"'
+[[ "$(floats)" == "61,6 58x8" ]]
+keys 'echo in-$((40 + 2))' Enter
+wait_for 'inner capture-pane -p -t =tpad_pad: | grep -q in-42'
+inner select-pane -t "$tile"
+keys 'echo beside-$((40 + 2))' Enter
+wait_for 'inner capture-pane -p -t "$tile" | grep -q beside-42'
+
+# The key hides it from the pane beside it, and shows it where it was moved, with its scrollback
+float="$(inner list-panes -t main: -f '#{@tpad-float}' -F '#{pane_id}')"
+inner move-pane -t "$float" -X 5 -Y 3
+keys C-b C-p
+wait_for '[[ -z "$(floats)" ]]'
+live tpad_pad
+keys C-b C-p
+wait_for 'attached tpad_pad'
+[[ "$(floats)" == "6,4 58x8" ]]
+wait_for 'shown in-42'
+
+# Full-screen, then hide from inside, without the prefix: the place survives
+keys C-b C-f
+wait_for '[[ "$(floats)" == "0,0 120x39" ]]'
+keys C-p
+wait_for '[[ -z "$(floats)" ]]'
+keys C-b C-p
+wait_for '[[ "$(floats)" == "6,4 58x8" ]]'
+
+# A popup opens over it and leaves it alone
+wait_for 'attached tpad_pad'
+keys C-b C-g
+wait_for 'shown "TPad: Git"'
+[[ "$(floats)" == "6,4 58x8" ]]
+keys C-g
+wait_for '! shown "TPad: Git"'
+
+# close forgets the place
+client="$(inner list-clients -f '#{==:#{session_name},main}' -F '#{client_name}')"
+inner run-shell "$TPAD close pad $client"
+wait_for '[[ -z "$(floats)" ]]'
+live tpad_pad
+inner run-shell "$TPAD open pad $client"
+wait_for '[[ "$(floats)" == "61,6 58x8" ]]'
+
+# Eject into the window beside it, with the outer prefix, and reclaim
+wait_for 'attached tpad_pad'
+keys C-b C-e
+wait_for '[[ -z "$(floats)" && "$(inner list-panes -t main: | wc -l)" == 2 ]]'
+keys C-b C-p
+wait_for 'attached tpad_pad'
+wait_for '[[ -n "$(floats)" && "$(inner list-panes -t main: | wc -l)" == 2 ]]'
+keys C-p
+wait_for '[[ -z "$(floats)" ]]'
+
+# tmux without floating panes: a popup, and one warning
+mkdir "$TMP/bin"
+printf '#!/bin/sh\n[ "$1" = list-commands ] && exit 1\nexec %s "$@"\n' "$(command -v tmux)" >"$TMP/bin/tmux"
+chmod +x "$TMP/bin/tmux"
+inner set-environment -g PATH "$TMP/bin:$PATH"
+keys C-b C-p
+wait_for 'shown "needs tmux 3.8"'
+wait_for 'attached tpad_pad'
+[[ -z "$(floats)" ]]
+keys C-p
+wait_for no_popup
+inner display-message -d 1 ' '
+wait_for '! shown "needs tmux 3.8"'
+keys C-b C-p
+wait_for 'attached tpad_pad'
+refute shown "needs tmux 3.8"
 
 echo PASS
