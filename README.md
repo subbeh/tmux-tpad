@@ -56,8 +56,10 @@ TPad sessions are configured using tmux options in the format: `@tpad-<session_n
 | style | fg=blue | Popup window style |
 | border_style | | Border style (e.g., "fg=cyan") |
 | border_lines | rounded | Border line style (rounded/none/etc) |
-| pos_x | | Horizontal position (percentage, pixels, or left/center/right) |
-| pos_y | | Vertical position (percentage, pixels, or top/center/bottom) |
+| pos_x | C | Column of the left edge, `C` (centre) or `R` (right) |
+| pos_y | C | Row of the bottom edge, or `C` (centre) |
+
+tmux ignores a `%` in `pos_x` and `pos_y`: `80%` is column or row 80. A number past the edge of the screen stops at the edge, so `999` for `pos_y` is the bottom.
 
 ### Behavior Options
 
@@ -96,8 +98,8 @@ set -g @tpad-git-style          "fg=red"
 set -g @tpad-claude-bind        "C-c"
 set -g @tpad-claude-height      "90%"
 set -g @tpad-claude-width       "30%"
-set -g @tpad-claude-pos_x       "350%"
-set -g @tpad-claude-pos_y       "80%"
+set -g @tpad-claude-pos_x       "R"
+set -g @tpad-claude-pos_y       "999"
 set -g @tpad-claude-per-dir     "true"
 set -g @tpad-claude-cmd         "claude"
 set -g @tpad-claude-opts        "status on"
@@ -124,8 +126,8 @@ set -g @tpad-tasks-bind         "C-t"
 set -g @tpad-tasks-style        "fg=green"
 set -g @tpad-tasks-height       "40%"
 set -g @tpad-tasks-width        "40%"
-set -g @tpad-tasks-pos_x        "right"
-set -g @tpad-tasks-pos_y        "bottom"
+set -g @tpad-tasks-pos_x        "R"
+set -g @tpad-tasks-pos_y        "999"
 set -g @tpad-tasks-cmd          "taskwarrior-tui"
 
 # Right-click to open a scratchpad (table auto-detected as root for mouse events)
