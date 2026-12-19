@@ -521,7 +521,7 @@ reclaim_ejected_pane() {
 
   if [[ -z "$pane_id" ]]; then return 1; fi
   # Check the pane still exists
-  if ! tmux display-message -t "$pane_id" -p "" 2>/dev/null; then
+  if ! tmux display-message -t "$pane_id" -p "" &>/dev/null; then
     tmux setenv -g -u "$env_key"
     return 1
   fi
