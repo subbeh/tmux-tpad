@@ -524,9 +524,7 @@ bind_key() {
     tmux bind-key -N "TPad: Toggle $instance" "$key" run-shell "$TPAD_SCRIPT toggle $instance '#{client_name}'"
   fi
 
-  local eject_key="$(get_global_config bind-eject C-e)"
   tmux bind-key -T "tpad_$instance" -N "TPad: Toggle $instance" "$key" run-shell "$TPAD_SCRIPT toggle $instance '#{client_name}'"
-  tmux bind-key -T "tpad_$instance" -N "TPad: Eject" "$eject_key" run-shell "$TPAD_SCRIPT eject"
 }
 
 build_popup_options() {

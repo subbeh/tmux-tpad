@@ -58,6 +58,8 @@ NAME="zed's two"
 # Open with the key, then rename in the tree: the list holds only tpad sessions
 keys C-b C-g
 wait_for 'attached tpad_git_app'
+# Eject needs the prefix: a bare C-e belongs to the program in the popup
+refute grep -qw C-e <<<"$(inner list-keys -T tpad_git)"
 keys C-g
 wait_for no_popup
 keys C-b C-l
