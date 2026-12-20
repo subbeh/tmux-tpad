@@ -13,6 +13,8 @@ A lightweight floating window manager for tmux that allows you to create customi
 - Support for custom key bindings and tmux prefix keys
 - Per-directory sessions or windows: create separate sessions (or windows) for each git repository
 - Eject a pane from the popup into the parent session, and reclaim it back
+- List, kill and rename popup sessions, and reopen recent ones
+- Open an instance in a floating pane instead of a popup, and keep working beside it (tmux 3.8)
 
 ## Installation
 
@@ -21,7 +23,7 @@ A lightweight floating window manager for tmux that allows you to create customi
 1. Install [Tmux Plugin Manager (TPM)](https://github.com/tmux-plugins/tpm) if you haven't already
 1. Add the following to your `~/.tmux.conf`:
    ```tmux
-   set -g @plugin 'Subbeh/tmux-tpad'
+   set -g @plugin 'subbeh/tmux-tpad'
    ```
 1. Press `prefix` + <kbd>I</kbd> to install the plugin
 
@@ -36,6 +38,7 @@ TPad sessions are configured using tmux options in the format: `@tpad-<session_n
 | @tpad-debug | false | Enable debug logging to `~/.cache/tpad.log` |
 | @tpad-bind-fullscreen | C-f | Key to toggle fullscreen mode (prefix + key) |
 | @tpad-bind-eject | C-e | Key to eject a pane from the popup (prefix + key) |
+| @tpad-bind-sessions | | Key to list popup sessions (prefix + key); not bound by default |
 
 ### Required Options
 
@@ -63,6 +66,7 @@ TPad sessions are configured using tmux options in the format: `@tpad-<session_n
 | cmd | | Command to execute when popup opens (runs with `exec` by default) |
 | dir | $HOME | Working directory for the session |
 | env | | Additional environment variables |
+| mode | popup | `popup`, or `pane` to open in a [floating pane](#floating-panes) (tmux 3.8 or later) |
 | opts | | Session-specific tmux options (semicolon-separated) |
 | per-dir | false | `true`: a session per git repository/directory; `window`: a window per git repository/directory in one session |
 | prefix | | Custom tmux prefix for the session |
@@ -95,7 +99,7 @@ set -g @tpad-claude-width       "30%"
 set -g @tpad-claude-pos_x       "350%"
 set -g @tpad-claude-pos_y       "80%"
 set -g @tpad-claude-per-dir     "true"
-set -g @tpad-claude-cmd         "claude-runner"
+set -g @tpad-claude-cmd         "claude"
 set -g @tpad-claude-opts        "status on"
 set -g @tpad-claude-eject-split "right"
 set -g @tpad-claude-eject-size  "40"
@@ -139,6 +143,23 @@ set -g @tpad-quick-table        "root"
 1. For root-table bindings (`table "root"` or mouse events), no prefix key is needed
 1. The popup will close automatically when the command exits
 
+### Scripting
+
+`tpad.tmux` also takes commands, for scripts and other key bindings:
+
+```sh
+tpad.tmux toggle <instance> [client]  # what the key binding runs
+tpad.tmux open <instance> [client]    # open it, or switch to it from another popup; never closes
+tpad.tmux close <instance> [client]   # close it if it's open; otherwise do nothing
+tpad.tmux sessions [client]           # list active and recent popup sessions
+```
+
+`client` is the tmux client to act on (`#{client_name}`, e.g. `/dev/pts/0`); it defaults to the current one. Pass the terminal's client even while a popup is open on it. Run it through `tmux run-shell -b`: called directly from outside tmux, `display-popup` waits until the popup closes.
+
+```sh
+tmux run-shell -b "~/.tmux/plugins/tmux-tpad/tpad.tmux open git /dev/pts/0"
+```
+
 ### Full-screen mode
 
 Full-screen mode can be toggled by pressing the tmux prefix key with <kbd>Ctrl</kbd>+<kbd>f</kbd> from within a tpad session (configurable via `@tpad-bind-fullscreen`).
@@ -155,6 +176,52 @@ set -g @tpad-claude-bind         "C-c"
 set -g @tpad-claude-eject-split  "right"
 set -g @tpad-claude-eject-size   "40"
 ```
+
+### Floating panes
+
+A popup blocks the panes under it. With `mode` set to `pane`, the instance opens in a tmux floating pane instead, so you can keep typing in the panes beside it:
+
+```tmux
+set -g @tpad-scratchpad-mode "pane"
+```
+
+It needs tmux 3.8 or later. Older versions show one warning and use a popup.
+
+The other options work as they do for a popup, except that floating panes have no `rounded` or `padded` borders: they use `single` and `spaces`.
+
+- **Hide and show:** the key binding hides the pane and shows it again where you left it, with its size and scrollback. From another window, it moves the pane there.
+- **Close:** `tpad.tmux close` also closes the pane and keeps the session, but the next open uses the configured place.
+- **Switching:** floating panes don't close each other, and opening a popup leaves them open.
+- **Full-screen:** the key zooms the floating pane with tmux's own zoom.
+- **Eject:** the pane moves into the window that holds the floating pane. Toggle the instance to reclaim it.
+- **Prefix:** your own tmux gets the prefix first. Press it twice to send it to the session inside, or give the instance a different `prefix`.
+- **`per-dir` set to `window`:** from a pane in another directory, the key switches the floating pane to that directory's window instead of hiding it.
+
+### Session manager
+
+Set a key to list your popup sessions:
+
+```tmux
+set -g @tpad-bind-sessions "C-l"
+```
+
+<kbd>prefix</kbd>+<kbd>Ctrl</kbd>+<kbd>l</kbd> then opens a menu:
+
+- **Active sessions** (<kbd>a</kbd>) lists the open popup sessions in tmux's `choose-tree`. With nothing recent, the key opens this list directly.
+- Below it are up to 9 recent popups that are no longer running, one per instance and directory. Choose one to open it again in its directory.
+
+In the list of active sessions:
+
+| Key | Action |
+| --- | ------ |
+| <kbd>Enter</kbd> | Open the selected session or window in its popup |
+| <kbd>x</kbd> | Kill it |
+| <kbd>:</kbd> | Run a command on it: `rename-session <name>` renames it, and its key binding keeps working |
+| <kbd>q</kbd> | Close the list |
+
+After you kill the last popup session, tmux drops the filter and the list shows all your sessions: close it with <kbd>q</kbd>.
+
+Recent popups are stored in `~/.local/state/tpad/recent` (or under `$XDG_STATE_HOME`).
 
 ### Per-Directory Sessions
 
