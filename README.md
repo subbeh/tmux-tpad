@@ -18,14 +18,16 @@ A lightweight floating window manager for tmux that allows you to create customi
 
 ## Installation
 
-### Using TPM (recommended)
+### Using TPM or tpack (recommended)
 
-1. Install [Tmux Plugin Manager (TPM)](https://github.com/tmux-plugins/tpm) if you haven't already
+1. Install [Tmux Plugin Manager (TPM)](https://github.com/tmux-plugins/tpm) or [tpack](https://github.com/tmuxpack/tpack) if you haven't already
 1. Add the following to your `~/.tmux.conf`:
    ```tmux
    set -g @plugin 'subbeh/tmux-tpad'
    ```
-1. Press `prefix` + <kbd>I</kbd> to install the plugin
+1. Reload your tmux config, then install the plugin:
+   - TPM: press `prefix` + <kbd>I</kbd>
+   - tpack: press `prefix` + <kbd>I</kbd>, or run `tpack install`
 
 ## Configuration
 
